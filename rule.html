@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>焦虑投喂：终极复盘手册 / Feeding Anxiety Final Guide</title>
+    <style>
+        :root {
+            --bg: #050505;
+            --panel: #111114;
+            --accent: #d4af37; /* 债务/金色 */
+            --en: #30d158;     /* 精力/绿色 */
+            --anx: #ff3b30;    /* 焦虑/红色 */
+            --hap: #5856d6;    /* 快乐/紫色 */
+            --text: #e0e0e0;
+            --dim: #777;
+        }
+
+        body {
+            background-color: var(--bg); color: var(--text);
+            font-family: 'Inter', 'PingFang SC', system-ui, sans-serif;
+            margin: 0; padding: 0; line-height: 1.6;
+        }
+
+        #lang-toggle {
+            position: fixed; top: 20px; right: 20px; z-index: 1000;
+            background: var(--accent); color: #000; border: none; padding: 10px 20px;
+            cursor: pointer; font-weight: bold; border-radius: 4px;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 60px 20px; }
+        header { text-align: center; margin-bottom: 60px; }
+        h1 { font-size: 2.5rem; letter-spacing: 4px; color: var(--accent); margin-bottom: 10px; }
+
+        [lang="en"] { display: none; }
+        .lang-en [lang="en"] { display: inline-block; }
+        .lang-en [lang="zh"] { display: none; }
+
+        section { margin-bottom: 80px; }
+        h2 { border-left: 4px solid var(--accent); padding-left: 15px; margin-bottom: 30px; font-size: 1.8rem; }
+
+        /* 0. 数值机制百科 */
+        .mechanics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+        .mech-card { background: var(--panel); padding: 25px; border-radius: 12px; border: 1px solid #222; }
+        .mech-card h3 { margin-top: 0; font-size: 1rem; letter-spacing: 1px; }
+
+        /* 1. 结局矩阵 */
+        .ending-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .ending-card { background: var(--panel); padding: 25px; border-radius: 8px; border: 1px solid #222; }
+        .perfect-ending-hero {
+            grid-column: 1 / -1; background: linear-gradient(145deg, #1a1a2e, #0a0a0c);
+            border: 2px solid var(--hap) !important; box-shadow: 0 0 30px rgba(88, 86, 214, 0.2);
+            text-align: center; padding: 40px; position: relative; overflow: hidden;
+        }
+        .perfect-ending-hero h3 { font-size: 2rem; color: var(--hap) !important; margin-bottom: 15px; }
+
+        /* 2&3. 模拟器与逃避 */
+        .sim-box { background: var(--panel); padding: 40px; border-radius: 12px; text-align: center; }
+        #debtSlider { width: 100%; max-width: 600px; accent-color: var(--accent); margin: 30px 0; }
+        .mult-display { font-size: 4rem; font-weight: 900; color: var(--accent); }
+        .escape-box { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .esc-card { background: rgba(255,255,255,0.03); padding: 30px; border-radius: 12px; border: 1px solid #222; }
+
+        /* 4. 节点拆解 */
+        .node-explorer { display: grid; grid-template-columns: 320px 1fr; gap: 30px; height: 750px; }
+        .node-list { overflow-y: auto; background: rgba(255,255,255,0.02); border-radius: 8px; }
+        .node-item { padding: 15px; cursor: pointer; border-bottom: 1px solid #222; transition: 0.3s; font-size: 0.9rem;}
+        .node-item:hover { background: rgba(255,255,255,0.05); }
+        .node-item.active { background: var(--accent); color: #000; }
+        .node-detail { background: var(--panel); padding: 30px; border-radius: 8px; overflow-y: auto; }
+        
+        .choice-row { background: #1a1a1f; padding: 18px; margin-bottom: 12px; border-radius: 6px; border-left: 4px solid #444; position: relative; }
+        .choice-row.best { border-left-color: var(--hap); background: rgba(88, 86, 214, 0.05); }
+        .best-badge { position: absolute; top: 10px; right: 15px; background: var(--hap); color: #fff; font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
+
+        .stat-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; margin-right: 8px; margin-top: 8px; font-weight: bold; }
+        .b-en { background: rgba(48, 209, 88, 0.15); color: var(--en); }
+        .b-anx { background: rgba(255, 59, 48, 0.15); color: var(--anx); }
+        .b-hap { background: rgba(88, 86, 214, 0.15); color: var(--hap); }
+        .b-debt { background: rgba(212, 175, 55, 0.15); color: var(--accent); }
+
+        .summary-box { background: linear-gradient(145deg, #0f0f12, #1a1a1f); padding: 40px; border-radius: 12px; border: 1px solid #333; margin-top: 40px; }
+
+        @media (max-width: 768px) { .node-explorer { grid-template-columns: 1fr; height: auto; } .escape-box { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body class="lang-zh">
+
+<button id="lang-toggle">SWITCH LANGUAGE / 中英切换</button>
+
+<div class="container">
+    <header>
+        <h1><span lang="zh">《焦虑投喂》终极算法复盘</span><span lang="en">"Feeding Anxiety" Final Strategy Lab</span></h1>
+    </header>
+
+    <!-- 0. 数值机制百科 -->
+    <section>
+        <h2><span lang="zh">0. 核心数值与生存机制</span><span lang="en">0. Core Stats & Survival Mechanics</span></h2>
+        <div class="mechanics-grid">
+            <div class="mech-card">
+                <h3 style="color:var(--en)"><span lang="zh">精力 (ENERGY)</span><span lang="en">Energy</span></h3>
+                <p class="dim" style="font-size:0.85rem;"><span lang="zh">意志力电池。几乎所有深度思考或行动都会消耗它。归零即导致生理性崩溃（结局：电子燃料）。</span><span lang="en">Your willpower battery. Almost all actions consume it. Reaching 0 leads to collapse.</span></p>
+            </div>
+            <div class="mech-card">
+                <h3 style="color:var(--anx)"><span lang="zh">焦虑 (ANXIETY)</span><span lang="en">Anxiety</span></h3>
+                <p class="dim" style="font-size:0.85rem;"><span lang="zh">认知负荷。由成功学或比较触发。超过105将导致认知逻辑瓦解（结局：认知黑洞）。注意：受债务乘数加成。</span><span lang="en">Cognitive load. Triggered by comparison. Over 105 causes mental breakdown.</span></p>
+            </div>
+            <div class="mech-card">
+                <h3 style="color:var(--hap)"><span lang="zh">快乐 (HAPPINESS)</span><span lang="en">Happiness</span></h3>
+                <p class="dim" style="font-size:0.85rem;"><span lang="zh">真实进度的量度。只能通过真实行动和连接获取。100点是达成完美结局的唯一条件。</span><span lang="en">Measure of real progress. Only gained through authentic action. 100 is required for Rebirth.</span></p>
+            </div>
+            <div class="mech-card">
+                <h3 style="color:var(--accent)"><span lang="zh">收藏债务 (DEBT)</span><span lang="en">Debt</span></h3>
+                <p class="dim" style="font-size:0.85rem;"><span lang="zh">虚假的获得感。每收藏一次+1。虽能暂时压制焦虑，但会变成“利息”，使后续焦虑获取速度翻倍。</span><span lang="en">Fake progress. Bookmark adds 1 debt. Lowers anxiety now, but multiplies future anxiety gains.</span></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 1. 结局判定 -->
+    <section>
+        <h2><span lang="zh">1. 结局判定矩阵</span><span lang="en">1. Ending Decision Matrix</span></h2>
+        <div class="ending-grid">
+            <div class="ending-card perfect-ending-hero">
+                <h3>★ <span lang="zh">【破茧而出的新生】</span><span lang="en">Rebirth (Perfect)</span> ★</h3>
+                <p><strong><span lang="zh">达成条件：快乐 = 100</span><span lang="en">Condition: Happiness = 100</span></strong></p>
+                <p class="dim"><span lang="zh">你彻底粉碎了算法的枷锁。这一百个刻度的快乐，不是刷出来的，而是你用汗水和对真实的拥抱换来的。</span><span lang="en">You shattered the chains. This 100-point joy was earned through sweat and embracing reality, not scrolling.</span></p>
+            </div>
+            <div class="ending-card" style="border-color: var(--anx); opacity: 0.8;"><span class="priority-tag" style="float:right; font-size:10px; background:#333; padding:2px 5px;">PRIORITY 1</span><h3><span lang="zh">【电子燃料】</span><span lang="en">Electronic Fuel</span></h3><p><span lang="zh">条件：精力 ≤ 0</span><span lang="en">Condition: Energy ≤ 0</span></p></div>
+            <div class="ending-card" style="border-color: var(--anx); opacity: 0.8;"><span class="priority-tag" style="float:right; font-size:10px; background:#333; padding:2px 5px;">PRIORITY 2</span><h3><span lang="zh">【认知黑洞】</span><span lang="en">Cognitive Black Hole</span></h3><p><span lang="zh">条件：焦虑 ≥ 105</span><span lang="en">Condition: Anxiety ≥ 105</span></p></div>
+            <div class="ending-card"><h3><span lang="zh">【清醒的自救者】</span><span lang="en">The Awakened</span></h3><p><span lang="zh">条件：快乐 ≥ 75 且 < 100</span><span lang="en">Condition: Happiness ≥ 75 & < 100</span></p></div>
+            <div class="ending-card"><h3><span lang="zh">【空心的囤积者】</span><span lang="en">Hollow Hoarder</span></h3><p><span lang="zh">条件：债务 ≥ 5 且 快乐 < 85</span><span lang="en">Condition: Debt ≥ 5 & Happiness < 85</span></p></div>
+            <div class="ending-card"><h3><span lang="zh">【平庸的幸存者】</span><span lang="en">Mediocre Survivor</span></h3><p><span lang="zh">条件：其他所有情况</span><span lang="en">Condition: All other cases</span></p></div>
+        </div>
+    </section>
+
+    <!-- 2. 债务模拟 -->
+    <section>
+        <h2><span lang="zh">2. 隐形利息：收藏债务模拟</span><span lang="en">2. Invisible Interest: Debt Multiplier</span></h2>
+        <div class="sim-box">
+            <div class="mult-display" id="multVal">x 1.0</div>
+            <input type="range" id="debtSlider" min="0" max="8" value="0">
+            <p class="dim"><span lang="zh">债务越多，后续焦虑选项的增量越恐怖（最高2.5倍）。</span><span lang="en">More debt makes future anxiety gains explosive (up to 2.5x).</span></p>
+        </div>
+    </section>
+
+    <!-- 3. 逃避机制 -->
+    <section>
+        <h2><span lang="zh">3. 逃避悖论：负罪感螺旋</span><span lang="en">3. Escape Paradox: The Guilt Spiral</span></h2>
+        <div class="escape-box">
+            <div class="esc-card">
+                <h3 style="color:var(--en)"><span lang="zh">早期战略休息 (1-2次)</span><span lang="en">Early Strategic Rest (1-2x)</span></h3>
+                <div class="stat-badge b-en"><span lang="zh">额外精力恢复 +30</span><span lang="en">Extra Energy +30</span></div>
+                <p class="dim"><span lang="zh">当你因高强度思考而精力枯竭时，这就是续航核心。例如：面对拒信后去<b>公园长椅独处</b>。</span><span lang="en">Your power-up when drained. E.g., <b>sitting in the park</b> after a rejection.</span></p>
+            </div>
+            <div class="esc-card" style="border-color: var(--anx)">
+                <h3 style="color:var(--anx)"><span lang="zh">过度逃避 (3次+)</span><span lang="en">Excessive Escape (3x+)</span></h3>
+                <div class="stat-badge b-anx"><span lang="zh">焦虑强制 +25</span><span lang="en">Anxiety +25</span></div>
+                <div class="stat-badge b-hap"><span lang="zh">快乐强制 -20</span><span lang="en">Happiness -20</span></div>
+                <p class="dim"><span lang="zh">由于深刻负罪感，休息不再恢复精力，反而变成沉重的心理负担。</span><span lang="en">Resting becomes a mental burden accompanied by deep guilt.</span></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. 节点拆解 -->
+    <section>
+        <h2><span lang="zh">4. 24小时场景拆解（含最佳选项标记）</span><span lang="en">4. 24H Scenes & Best Choices</span></h2>
+        <div class="node-explorer">
+            <div class="node-list" id="nodeList"></div>
+            <div class="node-detail" id="nodeDetail"></div>
+        </div>
+
+        <div class="summary-box">
+            <h3 style="color:var(--accent); margin-top:0;"><span lang="zh">💡 关键战略复盘 / Key Strategy Review</span></h3>
+            <p><span lang="zh"><b>为什么一直选最佳选项不能达成完美结局？</b><br>游戏中最一致的代价是：几乎所有提供高快乐值的行动都极度耗能（例如死磕专业书 -25 精力）。如果盲目追求所有场景的最优解，你的意志电池会在深夜前提前耗尽，导致<b>【电子燃料】</b>失败结局。</span>
+            <span lang="en"><b>Why picking the "Best Choice" every time fails?</b><br>The cost of real progress is high: almost all "Best Choices" consume massive Energy. Picking them every time will drain your battery before midnight, leading to the <b>Electronic Fuel</b> failure.</span></p>
+            <p><span lang="zh"><b>达成之道：</b> 真正的完美结局要求你<b>劳逸结合</b>。你需要在进行如“深度钻研”等高能耗实践后，适时穿插一到两次“战略性逃避”（例如面对拒信打击时，选择去<b>公园长椅坐着</b>）。利用早期逃避提供的 <b>+30 精力恢复</b> 维持电池寿命，你才有足够的意志力坚持到深夜最后的蜕变。</span>
+            <span lang="en"><b>The Path to Rebirth:</b> True victory requires <b>Work-Life Balance</b>. After high-energy tasks, you must intersperse "Strategic Escapes" (e.g., <b>Sitting in the park</b>). Using the early <b>+30 Energy bonus</b> to sustain your battery is the only way to survive until the final midnight transformation.</span></p>
+        </div>
+    </section>
+</div>
+
+<script>
+    const langBtn = document.getElementById('lang-toggle');
+    langBtn.onclick = () => document.body.classList.toggle('lang-en');
+
+    const nodes = [
+        { zh: "06:30 AM | 醒来", en: "06:30 AM | Wakeup", choices: [
+            { zh: "点开成功学", en: "Study Secret", s: { en: -10, anx: 15, hap: -5 } },
+            { zh: "点击收藏", en: "Bookmark it", s: { anx: -5, debt: 1 } },
+            { zh: "刷搞笑段子", en: "Browse Memes", s: { en: -5, anx: -5, hap: 5 }, escape: true },
+            { zh: "放下手机起床", en: "Put phone down", s: { en: -10, anx: -5, hap: 10 }, best: true }
+        ]},
+        { zh: "08:30 AM | 晨间反思", en: "08:30 AM | Morning Rethink", choices: [
+            { zh: "妥协并重新点开", en: "Compromise & Open", s: { en: -10, anx: 15, hap: -5 } },
+            { zh: "再次收藏", en: "Bookmark again", s: { anx: -5, debt: 1 } },
+            { zh: "拒绝量化生活", en: "Refuse this life", s: { anx: -5, hap: 5 }, best: true }
+        ]},
+        { zh: "08:15 AM | 镜子", en: "08:15 AM | Mirror", choices: [
+            { zh: "研究身材重塑计划", en: "Research Transformation", s: { en: -10, anx: 20, hap: 5 } },
+            { zh: "去户外跑步", en: "Outdoor Run", s: { en: -20, anx: -15, hap: 10 }, best: true },
+            { zh: "存入健身文件夹", en: "Save to Folder", s: { anx: -5, debt: 1 } },
+            { zh: "避开镜子刷牙", en: "Avoid Mirror", s: { en: -3, anx: -10, hap: 5 }, escape: true }
+        ]},
+        { zh: "10:30 AM | 图书馆开端", en: "10:30 AM | Library Start", choices: [
+            { zh: "死磕硬核内容", en: "Drill hard content", s: { en: -40, anx: 15 }, best: true },
+            { zh: "看“5分钟精要”", en: "Watch Essentials", s: { en: -10, anx: 10, hap: 5 } },
+            { zh: "收藏了当学过", en: "Bookmark it", s: { anx: -5, debt: 1 } },
+            { zh: "合上书让大脑重启", en: "Close book & Break", s: { en: 5, anx: -10, hap: 5 }, escape: true }
+        ]},
+        { zh: "11:30 AM | 图书馆挣扎", en: "11:30 AM | Library Struggle", choices: [
+            { zh: "我就不信搞不定它", en: "Push forward", s: { en: -20, anx: 10 }, best: true },
+            { zh: "放弃死磕看精要", en: "Watch Essentials", s: { en: -10, anx: 10, hap: 5 } },
+            { zh: "等有大块时间再看", en: "Bookmark for later", s: { anx: -5, debt: 1 } },
+            { zh: "去花园呼吸空气", en: "Go to garden", s: { en: 5, anx: -10, hap: 5 }, escape: true }
+        ]},
+        { zh: "12:30 PM | 心流时刻", en: "12:30 PM | Flow Moment", choices: [
+            { zh: "感受真实成就感", en: "Feel Achievement", s: { anx: -25, hap: 25 }, best: true }
+        ]},
+        { zh: "01:45 PM | 拒信打击", en: "01:45 PM | Rejection", choices: [
+            { zh: "学习“逆袭路径”", en: "Comeback Path", s: { en: -10, anx: 20, } },
+            { zh: "在朋友圈大骂面试官", en: "Vent on Social Media", s: { en: -5, hap: -10 } },
+            { zh: "收藏以后能用到", en: "Bookmark for later", s: { anx: -5, debt: 1 } },
+            { zh: "去公园长椅坐着", en: "Sit in park", s: { anx: -10, hap: 5 }, escape: true },
+            { zh: "复盘错失的技术点", en: "Review tech points", s: { en: -15, anx: -15, hap: 5 }, best: true }
+        ]},
+        { zh: "03:30 PM | 社交信息流", en: "03:30 PM | Social Feed", choices: [
+            { zh: "点开风口赛道预测", en: "Forecasts", s: { en: -10, anx: 20, } },
+            { zh: "收藏以后用到策略", en: "Bookmark strategy", s: { anx: -5, debt: 1 } },
+            { zh: "暂时屏蔽去操场走走", en: "Mute & Walk", s: { anx: -10, hap: 10 }, escape: true },
+            { zh: "给学长打电话请教", en: "Call Senior", s: { en: -15, anx: -10, hap: 10 }, best: true }
+        ]},
+        { zh: "05:30 PM | 阶级焦虑", en: "05:30 PM | Wealth Anxiety", choices: [
+            { zh: "学习理财之路", en: "Wealth path", s: { en: -10, anx: 20, hap: -5 } },
+            { zh: "收藏理财愿景", en: "Bookmark vision", s: { anx: -5, debt: 1 } },
+            { zh: "关掉幻象保护心态", en: "Protect mind", s: { anx: -10, hap: 10 }, escape: true },
+            { zh: "记账并审视物欲", en: "Track spending", s: { en: -15, anx: -10, hap: 5 }, best: true }
+        ]},
+        { zh: "07:30 PM | 母亲的温情", en: "07:30 PM | Mother's Message", choices: [
+            { zh: "哭着看完视频立誓", en: "Watch & Swear", s: { en: -10, anx: 15, hap: -10 } },
+            { zh: "收藏视频时刻提醒", en: "Bookmark", s: { anx: -5, debt: 1 } },
+            { zh: "给家里回个电话", en: "Call home", s: { en: -10, anx: -25, hap: 15 }, best: true },
+            { zh: "假装没看到去吃饭", en: "Ignore & Having dinner", s: { en: -5, anx: 10 }, escape: true }
+        ]},
+        { zh: "11:30 PM | 深夜审判", en: "11:30 PM | Midnight", choices: [
+            { zh: "今晚通宵看完收藏", en: "Watch all tonight!", s: { en: -100, anx: -15, hap: 10 } },
+            { zh: "存个“快速入睡”再睡", en: "Save Sleep Audio", s: { en: -5, anx: -5, debt: 1 } },
+            { zh: "彻底断开宁静", en: "Disconnect & Quiet", s: { en: 10, anx: -5, hap: 10 }, best: true },
+            { zh: "刷朋友圈看别人焦虑", en: "Social Media", s: { en: -10, anx: 5 }, escape: true }
+        ]},
+        { zh: "01:30 AM | 终章自省", en: "01:30 AM | Finale", choices: [
+            { zh: "自嘲是个笑话", en: "Laugh at self", s: { anx: 20, hap: -15 } },
+            { zh: "收藏等以后深刻反思", en: "Bookmark for later", s: { anx: -5, debt: 1 } },
+            { zh: "关掉屏幕睡觉", en: "Turn off & Sleep", s: { anx: -10, hap: 10 }, best: true },
+            { zh: "搜索反驳逻辑的方法", en: "Search for Refute", s: { en: -10, anx: 15 } }
+        ]}
+    ];
+
+    function renderNode(idx) {
+        const n = nodes[idx];
+        let h = `<h3><span lang="zh">${n.zh}</span><span lang="en">${n.en}</span></h3>`;
+        n.choices.forEach(c => {
+            h += `<div class="choice-row ${c.best ? 'best' : ''}">
+                ${c.best ? `<span class="best-badge"><span lang="zh">最佳选项</span><span lang="en">BEST CHOICE</span></span>` : ''}
+                <div><b><span lang="zh">${c.zh}</span><span lang="en">${c.en}</span></b></div><div>
+                ${c.s.en ? `<span class="stat-badge b-en"><span lang="zh">精力</span><span lang="en">EN</span> ${c.s.en>0?'+':''}${c.s.en}</span>` : ''}
+                ${c.s.anx ? `<span class="stat-badge b-anx"><span lang="zh">焦虑</span><span lang="en">ANX</span> ${c.s.anx>0?'+':''}${c.s.anx}</span>` : ''}
+                ${c.s.hap ? `<span class="stat-badge b-hap"><span lang="zh">快乐</span><span lang="en">HAP</span> ${c.s.hap>0?'+':''}${c.s.hap}</span>` : ''}
+                ${c.s.debt ? `<span class="stat-badge b-debt"><span lang="zh">债务</span><span lang="en">DEBT</span> +${c.s.debt}</span>` : ''}
+                ${c.escape ? `<span class="stat-badge" style="background:#444">ESCAPE</span>` : ''}
+            </div></div>`;
+        });
+        document.getElementById('nodeDetail').innerHTML = h;
+        document.querySelectorAll('.node-item').forEach((el, i) => el.classList.toggle('active', i===idx));
+    }
+
+    nodes.forEach((n, i) => {
+        const d = document.createElement('div'); d.className = 'node-item';
+        d.innerHTML = `<span lang="zh">${n.zh}</span><span lang="en">${n.en}</span>`;
+        d.onclick = () => renderNode(i);
+        document.getElementById('nodeList').appendChild(d);
+    });
+    renderNode(0);
+
+    const slider = document.getElementById('debtSlider');
+    slider.oninput = (e) => {
+        const v = e.target.value; let m = 1.0;
+        if(v>=5) m=2.5; else if(v>=3) m=1.5;
+        document.getElementById('multVal').innerText = `x ${m.toFixed(1)}`;
+        document.getElementById('multVal').style.color = v>=5?'var(--anx)':(v>=3?'var(--accent)':'var(--en)');
+    };
+</script>
+</body>
+</html>

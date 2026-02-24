@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Feeding Anxiety / 焦虑投喂</title>
+    <style>
+        :root {
+            --bg: #050505;
+            --panel: rgba(20, 20, 25, 0.98);
+            --text: #ffffff; /* 提升至纯白 */
+            --dim: #cccccc;  /* 提升辅助文字亮度 */
+            --accent: #d4af37;
+            --danger: #ff3b30;
+            --energy: #30d158;
+            --happiness: #5856d6;
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: var(--bg); color: var(--text);
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+        }
+
+        /* 红色闪烁遮罩层 */
+        #danger-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9998;
+            box-shadow: inset 0 0 100px rgba(255, 0, 0, 0);
+            transition: 0.3s;
+        }
+        .flash-active {
+            animation: pulseRed 1s infinite alternate;
+        }
+        @keyframes pulseRed {
+            from { box-shadow: inset 0 0 20px rgba(255, 0, 0, 0); }
+            to { box-shadow: inset 0 0 150px rgba(255, 0, 0, 0.6); }
+        }
+
+        /* 警告文字 */
+        .system-alert {
+            position: fixed; left: 50%; transform: translateX(-50%);
+            color: var(--danger); font-weight: 800; font-size: 1.2rem;
+            z-index: 9999; text-shadow: 0 0 15px rgba(255, 59, 48, 0.5);
+            letter-spacing: 2px; display: none;
+            background: rgba(0,0,0,0.6); padding: 5px 20px; border-radius: 4px;
+            animation: alertFlicker 0.5s infinite alternate;
+        }
+        @keyframes alertFlicker {
+            from { opacity: 1; }
+            to { opacity: 0.3; }
+        }
+
+        #anx-alert { top: 22%; }
+        #en-alert { top: 26%; }
+
+        .text-wrap {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 18px; /* 缩小间距以容纳更多选项 */
+            position: relative;
+            z-index: 5;
+        }
+        .en-txt {
+            font-size: 1.15rem;
+            line-height: 1.5;
+            color: var(--text);
+            font-weight: 600; /* 加粗 */
+            letter-spacing: 0.3px;
+            text-shadow: 
+                0px 0px 12px rgba(0,0,0,1), 
+                2px 2px 4px rgba(0,0,0,1), 
+                -1px -1px 0px rgba(0,0,0,0.5);
+        }
+        .zh-txt {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--dim);
+            margin-top: 8px;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            font-weight: 500; /* 加粗 */
+            text-shadow: 1px 1px 4px rgba(0,0,0,1);
+        }
+
+        /* 实时反馈 */
+        #feedback-container {
+            position: fixed; top: 15%; left: 50%; transform: translate(-50%, -50%);
+            pointer-events: none; z-index: 10001; display: flex;
+            flex-direction: column; align-items: center; gap: 10px;
+        }
+        .feedback-item {
+            background: rgba(0, 0, 0, 0.85); border-left: 4px solid var(--accent);
+            padding: 12px 25px; color: #fff; backdrop-filter: blur(5px);
+            animation: feedbackFloat 3.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6); white-space: nowrap;
+        }
+        @keyframes feedbackFloat {
+            0% { opacity: 0; transform: translateY(20px); }
+            10% { opacity: 1; transform: translateY(0); }
+            85% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-30px); }
+        }
+
+        /* 开场界面 */
+        #intro-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 10000; display: flex;
+            flex-direction: column; justify-content: center; align-items: center;
+            padding: 40px; box-sizing: border-box;
+        }
+        .intro-container { width: 100%; max-width: 950px; min-height: 550px; }
+        .intro-segment {
+            opacity: 0; transform: translateY(15px);
+            transition: opacity 1s ease, transform 1s ease;
+            margin-bottom: 2.2rem;
+        }
+        .intro-segment.visible { opacity: 1; transform: translateY(0); }
+        .intro-title .en-txt { font-size: 2.8rem; color: var(--accent); letter-spacing: 3px; font-weight: 800; }
+        .intro-title .zh-txt { font-size: 1.3rem; margin-top: 10px; }
+        .intro-subtitle { border-left: 5px solid var(--accent); padding-left: 25px; }
+        .intro-subtitle .en-txt { font-size: 1.7rem; color: var(--accent); font-weight: 700; }
+        .stat-block { margin-bottom: 1.8rem; }
+        .stat-block b { color: #fff; font-weight: 800; }
+        .intro-nav { margin-top: 50px; text-align: right; opacity: 0; transition: 1s; }
+        .intro-nav.visible { opacity: 1; }
+        .intro-btn {
+            background: none; border: 2px solid var(--accent); color: var(--accent);
+            padding: 15px 50px; cursor: pointer; letter-spacing: 3px;
+            transition: 0.3s; font-size: 1.2rem; font-weight: bold;
+        }
+        .intro-btn:hover { background: var(--accent); color: #000; }
+
+        /* 游戏主舞台 */
+        #game-stage {
+            display: none; grid-template-columns: 1fr 400px;
+            width: 100vw; height: 100vh; background: #000;
+        }
+
+        #story-panel {
+            padding: 50px 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            padding-top: 8vh;  /* 布局整体往上提，确保 5 个选项不溢出 */
+            position: relative;
+            border-right: 1px solid #222;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #scene-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover; background-position: center;
+            filter: brightness(0.5); 
+            transition: opacity 0.8s ease-in-out; 
+            z-index: 1; opacity: 1;
+        }
+
+        .time-tag {
+            font-size: 1.2rem; color: var(--accent); letter-spacing: 3px; font-weight: 800;
+            z-index: 5; margin-bottom: 30px; /* 缩小间距 */
+            text-shadow: 2px 2px 8px rgba(0,0,0,1);
+        }
+
+        #monologue { font-style: italic; opacity: 0; transition: opacity 0.8s; }
+        #monologue .en-txt { color: #eee; font-size: 1.3rem; line-height: 1.6; }
+
+        #narrative { opacity: 0; transition: opacity 0.8s; }
+        #narrative .en-txt { font-size: 1.65rem; font-weight: 700; line-height: 1.5; }
+
+        .visible { opacity: 1 !important; transform: none !important; }
+
+        #status-sidebar {
+            background: var(--panel); padding: 50px 35px;
+            display: flex; flex-direction: column; gap: 40px;
+            box-shadow: -15px 0 40px rgba(0,0,0,0.6); z-index: 10;
+        }
+        .stat-label { font-size: 14px; letter-spacing: 2px; color: var(--dim); margin-bottom: 10px; font-weight: 600; }
+        .bar-bg { height: 4px; background: #222; overflow: hidden; margin-top: 8px;}
+        .bar-fill { height: 100%; width: 0%; transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        #choices-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; z-index: 10; }
+
+        .choice-btn {
+            background: rgba(30, 30, 35, 0.7); border: 1px solid #555;
+            color: var(--text); padding: 18px; /* 稍微减小内边距 */
+            cursor: pointer; text-align: left;
+            border-radius: 6px; transition: all 0.3s ease; opacity: 0;
+            backdrop-filter: blur(8px);
+        }
+        .choice-btn.active:hover {
+            background: var(--accent); border-color: var(--accent);
+            transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+        }
+        .choice-btn.active:hover .en-txt, .choice-btn.active:hover .zh-txt { color: #000; font-weight: 800; text-shadow: none; }
+
+        /* 结局屏幕 - 修正居中感 */
+        #ending-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; display: none; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 10002;
+            padding: 60px; 
+            padding-right: 120px; /* 增加右侧内边距，将文字视觉重心往左提 */
+            text-align: center;
+        }
+
+        #bgm-controls {
+            position: fixed; bottom: 25px; right: 430px; z-index: 1000;
+            color: var(--dim); font-size: 13px; cursor: pointer; letter-spacing: 2px; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<audio id="bgm" loop>
+    <source src="bgm.mp3" type="audio/mpeg">
+</audio>
+<div id="bgm-controls" onclick="toggleMusic()">BGM: OFF</div>
+
+<div id="danger-overlay"></div>
+<div id="anx-alert" class="system-alert">TOO MUCH ANXIETY</div>
+<div id="en-alert" class="system-alert">LOW ENERGY WARNING</div>
+
+<div id="feedback-container"></div>
+
+<div id="intro-overlay">
+    <div id="intro-content" class="intro-container"></div>
+    <div id="intro-nav" class="intro-nav">
+        <button id="intro-next-btn" class="intro-btn" onclick="handleIntroNext()">CONTINUE</button>
+    </div>
+</div>
+
+<div id="game-stage">
+    <div id="story-panel">
+        <div id="scene-bg"></div>
+        <div id="time-display" class="time-tag">TIME: --:--</div>
+        <div id="monologue" class="text-wrap"></div>
+        <div id="narrative" class="text-wrap"></div>
+        <div id="choices-panel"></div>
+    </div>
+
+    <div id="status-sidebar">
+        <div class="stat-item">
+            <div class="stat-label">ENERGY / 精力</div>
+            <div class="bar-bg"><div id="en-bar" class="bar-fill" style="background: var(--energy)"></div></div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-label">ANXIETY / 焦虑</div>
+            <div class="bar-bg"><div id="anx-bar" class="bar-fill" style="background: var(--danger)"></div></div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-label">HAPPINESS / 快乐</div>
+            <div class="bar-bg"><div id="hap-bar" class="bar-fill" style="background: var(--happiness)"></div></div>
+        </div>
+        <div id="debt-count" style="font-size:14px; color:var(--accent); margin-top:25px; opacity:0.9; letter-spacing:2px; font-weight:bold;">COLLECTION: 0</div>
+        <div id="debt-warning" style="font-size:12px; color:var(--danger); visibility:hidden; margin-top:10px; font-weight:bold; letter-spacing:1px;">COGNITIVE OVERLOAD DETECTED</div>
+    </div>
+</div>
+
+<div id="ending-screen">
+    <div id="end-title" class="intro-title" style="margin-bottom:40px;"></div>
+    <div id="end-desc" class="text-wrap" style="max-width: 900px; align-items: center; margin-left: 60px;"></div>
+    <button id="restart-btn" onclick="location.reload()" style="background:none; border:2px solid #fff; color:#fff; padding:18px 60px; cursor:pointer; margin-top:60px; margin-left:60px; letter-spacing: 3px; font-size: 1.2rem; font-weight:bold;">RESTART</button>
+</div>
+
+<script>
+    const bgm = document.getElementById('bgm');
+    let musicStarted = false;
+
+    function toggleMusic() {
+        if (bgm.paused) { bgm.play(); document.getElementById('bgm-controls').innerText = "BGM: ON"; } 
+        else { bgm.pause(); document.getElementById('bgm-controls').innerText = "BGM: OFF"; }
+    }
+
+    const introData = [
+        {
+            segments: [
+                { en: "【 SYSTEM INITIALIZED 】", cn: "【 系统初始化 】", class: "intro-title" },
+                { en: "Welcome to 'Feeding Anxiety'.", cn: "欢迎来到《焦虑投喂》。" },
+                { en: "Over the next 24 hours, you will play as a youth battling against algorithms.", cn: "在这接下来的24小时里，你将扮演一名与算法博弈的年轻人。" },
+                { en: "This is not a game about 'getting stronger'; it is a survival experiment about 'not being devoured'.", cn: "这不是一场关于“变强”的游戏，而是一场关于“不被吞噬”的生存实验。" }
+            ]
+        },
+        {
+            segments: [
+                { en: "■ CORE RULE: THE COST OF EVERY CLICK", cn: "■ 核心规则：每一次点击的代价", class: "intro-subtitle" },
+                { en: "Every time the screen lights up, you face a choice. Understand these rules:", cn: "在屏幕亮起的每一个瞬间，你都面临着选择。请务必理解以下生存指标：" },
+                { en: "<b>ENERGY:</b> Your willpower battery. Once it's drained, your body shuts down.", cn: "<b>精力 (ENERGY)：</b> 你的意志电池。一旦归零，你将陷入生理性崩溃。", class: "stat-block" },
+                { en: "<b>ANXIETY:</b> When anxiety is too high, your rational mind will begin to crumble.", cn: "<b>焦虑 (ANXIETY)：</b>当你的焦虑值过高，你的理性判断力会迅速瓦解。", class: "stat-block" },
+                { en: "NOTE: Multiple failure endings exist. You must push Happiness to 100 within 24 hours.", cn: "请注意：本游戏存在多个失败结局。你必须挑战极限，在24小时内将快乐值积累到100。", class: "intro-subtitle", style: "margin-top:20px; border:none;" }
+            ]
+        }
+    ];
+
+    let currentIntroPage = 0;
+
+    function renderIntroPage(pageIdx) {
+        const container = document.getElementById('intro-content');
+        const nav = document.getElementById('intro-nav');
+        container.innerHTML = "";
+        nav.classList.remove('visible');
+        
+        const page = introData[pageIdx];
+        if (pageIdx === introData.length - 1) document.getElementById('intro-next-btn').innerText = "ENTER THE GAME";
+
+        page.segments.forEach((seg, i) => {
+            const div = document.createElement('div');
+            div.className = "intro-segment " + (seg.class || "");
+            if (seg.style) div.style = seg.style;
+            div.innerHTML = `<div class="en-txt">${seg.en}</div><div class="zh-txt">${seg.cn}</div>`;
+            container.appendChild(div);
+            setTimeout(() => {
+                div.classList.add('visible');
+                if (i === page.segments.length - 1) nav.classList.add('visible');
+            }, i * 600);
+        });
+    }
+
+    function handleIntroNext() {
+        if (!musicStarted) { toggleMusic(); musicStarted = true; }
+        currentIntroPage++;
+        if (currentIntroPage < introData.length) renderIntroPage(currentIntroPage);
+        else startGame();
+    }
+
+    function startGame() {
+        document.getElementById('intro-overlay').style.display = 'none';
+        document.getElementById('game-stage').style.display = 'grid';
+        updateUI();
+        renderNode("wakeup");
+    }
+
+    const state = { en: 100, anx: 40, hap: 10, debt: 0, escapeCount: 0, isOver: false };
+
+    function showFeedback(en, anx, hap, debt) {
+        const container = document.getElementById('feedback-container');
+        let messages = [];
+        if (en !== 0) messages.push(en > 0 ? "Energy Increased / 精力上升" : "Energy Decreased / 精力下降");
+        if (anx !== 0) messages.push(anx > 0 ? "Anxiety Increased / 焦虑上升" : "Anxiety Reduced / 焦虑缓解");
+        if (hap !== 0) messages.push(hap > 0 ? "You feel a spark of joy / 感到了些许快乐" : "Your mind feels hollow / 感到一阵空虚");
+        if (debt > 0) messages.push("Collection debt increased / 收藏债务增加");
+        if (messages.length === 0) return;
+        const el = document.createElement('div');
+        el.className = 'feedback-item';
+        el.innerHTML = `<div style="font-size:18px; font-weight:bold; letter-spacing:1px;">${messages.join(" / ")}</div>`;
+        container.appendChild(el);
+        setTimeout(() => el.remove(), 3700);
+    }
+
+    function changeStat(en, anx, hap, debt = 0) {
+        if (state.isOver) return;
+        showFeedback(en, anx, hap, debt);
+        let mult = state.debt >= 5 ? 2.5 : (state.debt >= 3 ? 1.5 : 1);
+        state.en = Math.max(0, Math.min(100, state.en + en));
+        state.anx = Math.max(0, Math.min(110, state.anx + (anx > 0 ? anx * mult : anx)));
+        state.hap = Math.max(0, Math.min(100, state.hap + hap));
+        state.debt += debt;
+        updateUI();
+        if (state.hap >= 100) finalize(true);
+        else if (state.en <= 0) showEnding("<div style='color:var(--danger); font-weight:800;'><div style='font-size:3.5rem;'>ENDING: ELECTRONIC FUEL</div><div style='font-size:1.8rem;'>结局：电子燃料</div></div>", "<div class='en-txt'>You lost consciousness in the cold glow. You tried to optimize every second, but became the algorithm's cheapest fuel.</div><div class='zh-txt'>你在凌晨的冷光中失去了意识。你试图利用每一秒碎片去优化人生，最后却成了算法最廉价的燃料。</div>");
+        else if (state.anx >= 105) showEnding("<div style='color:var(--danger); font-weight:800;'><div style='font-size:3.5rem;'>ENDING: COGNITIVE BLACK HOLE</div><div style='font-size:1.8rem;'>结局：认知黑洞</div></div>", "<div class='en-txt'>Anxiety broke the threshold. Your mind is filled with 'bottom-up logic', yet you can't speak a single coherent sentence.</div><div class='zh-txt'>焦虑冲破了阈值。你脑海中充斥着博主们的底层逻辑，却连一段有逻辑的话都说不出来。</div>");
+    }
+
+    const script = {
+        "wakeup": {
+            time: "06:30 AM",
+            img: "https://images.unsplash.com/photo-1572467667867-23dce320d796?q=80&w=735&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "黑暗还没完全退去。手机指示灯一明一暗，将你从睡梦中惊醒。",
+            en_m: "The darkness hasn't fully receded. The phone's indicator light flickers and woke you up from sleep.",
+            narrative: "屏幕亮起。推送写着：‘三分钟掌握成功秘诀，99%的人不知道。’你的手指本能地划向那个发烫的方块。",
+            en_n: "The screen glows. A notification: 'The secret to success in 3 minutes — what 99% of people don't know.' Your finger swipes toward it.",
+            choices: [
+                { en: "Open it right away and study 'opportunities'.", zh: "立刻点开详情，对着那些“成功机会”反复揣摩。", func: () => { changeStat(-10, 15, -5); renderNode("mirror"); } },
+                { en: "Bookmark it. Check it later.", zh: "点击收藏。先留在那里，晚点再说。", func: () => { changeStat(0, -5, 0, 1); renderNode("mirror"); } },
+                { en: "Swipe it away, browse memes for 2 mins.", zh: "划掉推送，刷两分钟搞笑段子", func: () => { handleEscape(-5, -5, 5, "mirror"); } },
+                { en: "Put phone down, ready to get up.", zh: "放下手机，准备起床。", func: () => { changeStat(-10, -5, 10); renderNode("morning_rethink"); } }
+            ]
+        },
+        "morning_rethink": {
+            time: "08:30 AM",
+            img: "https://images.unsplash.com/photo-1688650963441-a4ce8fa08d50?q=80&w=765&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "你关掉了手机，但那种‘不努力’的毒咒在镜子上蔓延。",
+            en_m: "You turn off the phone, but the thought of 'not trying hard enough' lingers.",
+            narrative: "‘如果你连这三分钟都把握不住，你拿什么去和顶级人才竞争？’那个声音仿佛在洗手间回荡。",
+            en_n: "''If you can't even focus for three minutes, how are you going to compete with top talent?' The voice echoes in your mind.",
+            choices: [
+                { en: "Compromise. Open it again for peace of mind.", zh: "妥协。重新点开，哪怕只是为了心安。", func: () => { changeStat(-10, 15, -5); renderNode("mirror"); } },
+                { en: "Bookmark. At least I kept it.", zh: "收藏。这比不闻不问要好，起码我留住了它。", func: () => { changeStat(0, -5, 0, 1); renderNode("mirror"); } },
+                { en: "Don't look. I refuse this quantified life.", zh: "不看。我拒绝这种被量化的生活方式。", func: () => { changeStat(0, -5, 5); renderNode("mirror"); } },
+            ]
+        },
+        "mirror": {
+            time: "08:15 AM",
+            img: "https://images.unsplash.com/photo-1595514535116-d0401260e7cf?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "洗手间。镜子里的年轻人脸色苍白。手机推来健身视频：《如果你连身材都控制不了，何谈控制人生？》",
+            en_m: "Bathroom. The person in the mirror looks pale. A fitness video pops up: 'If you can't even control your body, how can you control your life?'",
+            narrative: "博主在问：‘你的懒惰还要消耗你多少年？’你看着自己塌陷的肩膀，感到一阵生理性的厌恶。",
+            en_n: "The vlogger asks: 'How many more years will you waste being lazy?' Looking at your slumped shoulders, you feel disgusted with yourself.",
+            choices: [
+                { en: "Research the '21-Day Body Transformation Plan' in the video.", zh: "反复研究视频里的‘21天身材重塑计划’。", func: () => { changeStat(-10, 20, 5); renderNode("library_start"); } },
+                { en: "Go for an outdoor run; feel the muscle pump.", zh: "去户外跑步，感受肌肉的紧绷", func: () => { changeStat(-20, -15, 10); renderNode("library_start"); } },
+                { en: "Save it to your 'Fitness Tips' folder.", zh: "存进‘健身干货文件夹’。", func: () => { changeStat(0, -5, 0, 1); renderNode("library_start"); } },
+                { en: "Avoid the mirror. I just want to brush my teeth.", zh: "避开镜子。我只想刷个牙。", func: () => { handleEscape(-3, -10, 5, "library_start"); } }
+            ]
+        },
+        "library_start": {
+            time: "10:30 AM",
+            img: "https://plus.unsplash.com/premium_photo-1661600621838-c77aed0639b6?q=80&w=1074&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "图书馆。那本厚如砖头的专业书就在你面前。它是真正的基石，但也极其晦涩。",
+            en_m: "Library. That thick textbook sits before you. It's important but painfully hard to read.",
+            narrative: "手机屏幕亮起：‘五分钟读完核心精要’。书里的复杂逻辑让你大脑发胀，视线开始模糊。",
+            en_n: "A notification pops up: 'Master the Essentials in 5 Minutes.' The complex textbook makes your head spin.",
+            choices: [
+                { en: "Drill into hard content. Build your own logic.", zh: "死磕硬核内容。建立属于自己的逻辑体系。", func: () => { changeStat(-40, 15, 0); renderNode("library_struggle"); } },
+                { en: "Watch the 'Essentials' video. Efficiency is everything.", zh: "看‘精要’。效率才是这个时代的通行证。", func: () => { changeStat(-10, 10, 5); renderNode("reject_mail"); } },
+                { en: "Saved it. That counts as learning.", zh: "收藏了就当学过了。", func: () => { changeStat(0, -5, 0, 1); renderNode("reject_mail"); } },
+                { en: "Close the book. My brain needs a break.", zh: "合上书。我需要让大脑重启一下。", func: () => { handleEscape(5, -10, 5, "reject_mail"); } }
+            ]
+        },
+        "library_struggle": {
+            time: "11:30 AM",
+            img: "https://plus.unsplash.com/premium_photo-1682125773446-259ce64f9dd7?q=80&w=1171&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "一个小时了。你依然在同一个公式前止步不前。挫败感像毒药一样蔓延。",
+            en_m: "An hour passed. Still stuck on the same formula. Frustration is eating you up.",
+            narrative: "‘如果你看那个五分钟视频，现在已经可以去吃午饭了。’还要继续坚持吗？",
+            en_n: "'If you watched that 5-min video, you'd be at lunch now.' Still pushing?",
+            choices: [
+                { en: "I can figure this out. Keep going.", zh: "我就不信我搞不定它。继续推演！", func: () => { changeStat(-20, 10, 0); renderNode("library_flow"); } },
+                { en: "Give up. Watch the 5-min video.", zh: "放弃死磕。去看那个‘五分钟精要’视频吧。", func: () => { changeStat(-10, 10, 5); renderNode("reject_mail"); } },
+                { en: "Bookmark. Tackle it when I have time.", zh: "点击收藏。等我有大块时间再来攻克它。", func: () => { changeStat(0, -5, 0, 1); renderNode("reject_mail"); } },
+                { en: "Leave the library. Get some fresh air.", zh: "走出图书馆。去花园呼吸一点新鲜空气。", func: () => { handleEscape(5, -10, 5, "reject_mail"); } }
+            ]
+        },
+        "library_flow": {
+            time: "12:30 PM",
+            img: "https://images.unsplash.com/photo-1731043353233-fa7e58d21b58?q=80&w=735&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "推演结束。你解决了那个该死的模型。这三个小时的深度，超过了你过去一周刷视频的总和。",
+            en_m: " Done. You finally solved that damn formula. Three hours of deep work beats a week of scrolling.",
+            narrative: "一种巨大愉悦感冲散了疲惫。这种快乐沉重且真实。",
+            en_n: "A wave of satisfaction washes away the exhaustion. This kind of happiness feels solid and real.",
+            choices: [
+                { en: "Feel the power. True achievement.", zh: "感受这股力量。这是真正的成就感。", func: () => { changeStat(0, -25, 25); renderNode("reject_mail"); } },
+            ]
+        },
+        "reject_mail": {
+            time: "01:45 PM",
+            img: "https://images.unsplash.com/photo-1596526131083-e8c633c948d2?q=80&w=1074&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "邮件提示音响起。标题是：‘面试结果告知。很遗憾地告知您...’。",
+            en_m: "Email notification: 'Interview Result. ' 'We regret to inform you...' ",
+            narrative: "想到自己还没找到心仪的工作,你感到一阵强烈的失重感。手机推来：‘面试被拒后的逆袭路径。’",
+            en_n: "Realized you still haven't found the right job. You feel weightless. Phone: 'Bounce Back in 3 Minutes After a Job Rejection'",
+            choices: [
+                { en: "Learn 'The Comeback Path' now.", zh: "立刻学习《面试被拒后的逆袭路径》。", func: () => { changeStat(-10, 20, 0); renderNode("vlog"); } }, 
+                { en: "Complain about the interviewer on social media.", zh: "在朋友圈发动态大骂面试官，以此发泄怀才不遇。", func: () => { changeStat(-5, 0, -10); renderNode("vlog"); } },
+                { en: "Bookmark. Useful for next interview.", zh: "存进收藏夹。以后准备下一场面试时肯定能用到。", func: () => { changeStat(0, -5, 0, 1); renderNode("vlog"); } },
+                { en: "Sit in park. Need to be alone.", zh: "去公园坐一会儿。我需要一个人待着。", func: () => { handleEscape(0, -10, 5, "vlog"); } },
+                { en: "Review the technical point you missed in the last interview.", zh: "拿出一张纸，复盘面试中那个没答上来的技术点。", func: () => { changeStat(-15, -15, 5); renderNode("vlog"); } }
+            ]
+        },
+        "vlog": {
+            time: "03:30 PM",
+            img: "https://plus.unsplash.com/premium_photo-1663091354914-7b4e0b00731e?q=80&w=1152&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "同学群里正在讨论名企的起薪和春招的Offer。那些意气风发的对话让你感到窒息。",
+            en_m: "Class group chats are full of salary talk and offers. Their excitement makes you feel suffocated.",
+            narrative: "手机推来：《选择大于努力：2026年风口赛道预测》。博主冷笑着说：‘在错误的赛道上，你跑得越快，输得越惨。’",
+            en_n: "Phone: 'The Right Industry > Hard Work: 2026 Career Forecast'. Vlogger: 'Faster you run on wrong track, harder you lose.'",
+            choices: [
+                { en: "Click to learn. Don't be left behind.", zh: "点开学习。我不想成为那个被抛下的人。", func: () => { changeStat(-10, 20, 0); renderNode("peer_pressure"); } },
+                { en: "Bookmark. Using these strategies for later.", zh: "收藏。以后一定会用到这种策略。", func: () => { changeStat(0, -5, 0, 1); renderNode("peer_pressure"); } },
+                { en: "Mute for now. Walk on the playground.", zh: "暂时屏蔽。我想去操场走走。", func: () => { handleEscape(0, -10, 10, "peer_pressure"); } },
+                { en: "Close chat. Call a senior and ask what the industry is really like.", zh: "关掉群聊。给学长打个电话请教真实的行业现状。", func: () => { changeStat(-15, -10, 10); renderNode("peer_pressure"); } }
+            ]
+        },
+        "peer_pressure": {
+            time: "05:30 PM",
+            img: "https://plus.unsplash.com/premium_photo-1663040328859-48bddaa9dfeb?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "你刷到了名为《从0到100万：我的理财之路》的VLOG。视频里的人晒着股票收益，谈论着被动收入和财务自由。",
+            en_m: "You see a vlog: 'My 0 to 1M Wealth Path'. Showing stock gains and passive income.",
+            narrative: "你看着自己余额宝里那点微薄的利息，感到一种阶级撕裂感。博主说：‘你不理财，财不理你。’",
+            en_n: "Looking at your tiny bank interest, you feel the class divide. Vlogger: 'Manage wealth or it won't manage you.'",
+            choices: [
+                { en: "Watch it. Learn their methods.", zh: "看完它。我要学习他们的方法。", func: () => { changeStat(-10, 20, -5); renderNode("mother_msg"); } },
+                { en: "Bookmark. A realizable vision.", zh: "收藏。这是一种可以实现的愿景。", func: () => { changeStat(0, -5, 0, 1); renderNode("mother_msg"); } },
+                { en: "Close. This illusion only hurts.", zh: "关掉。这种幻象只会让我更加痛苦。", func: () => { handleEscape(0, -10, 10, "mother_msg"); } },
+                { en: "Track today's spending. Take a look at your spending habits.", zh: "认真记下一笔今天的开销，审视自己的物欲。", func: () => { changeStat(-15, -10, 5); renderNode("mother_msg"); } }
+            ]
+        },
+        "mother_msg": {
+            time: "07:30 PM",
+            img: "https://images.unsplash.com/photo-1560305527-51dc8ad5a8f8?q=80&w=1257&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "你收到了母亲的微信：‘儿子，别太累，过年回老家，妈给你做红烧肉。’",
+            en_m: "Message from Mom: 'Don't work too hard. Come home for New Year, I'll cook your favorite cusine.'",
+            narrative: "手机推来：‘为什么你的平庸正在耗尽父母的晚年？’你感到一种前所未有的负罪感。",
+            en_n: "Phone: 'Why Your Mediocrity Drains Your Parents' Old Age?' A wave of guilt hits you.",
+            choices: [
+                { en: "Watch it with tears. Swear you'll make it.", zh: "哭着看完这段视频。并发誓要出人头地。", func: () => { changeStat(-10, 15, -10); renderNode("midnight"); } },
+                { en: "Bookmark. A reminder to keep hardworking.", zh: "收藏。这视频能时刻提醒我要保持饥渴。", func: () => { changeStat(0, -5, 0, 1); renderNode("midnight"); } },
+                { en: "Call home. Listen to the familiar voice.", zh: "给家里回电。听听那个熟悉的声音。", func: () => { changeStat(-10, -25, 15); renderNode("midnight"); } },
+                { en: "Ignore. Go to canteen for dinner.", zh: "假装没看到。先去食堂吃饭。", func: () => { handleEscape(-5, 10, 0, "midnight"); } },
+            ]
+        },
+        "midnight": {
+            time: "11:30 PM",
+            img: "https://images.unsplash.com/photo-1553172574-1eb37430181e?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "寝室熄了灯。这是灵魂的审判时刻。你点开了手机。",
+            en_m: "Lights out. Time to face yourself. You open your phone.",
+            isDynamic: true,
+            getNarrative: () => {
+                if (state.debt === 0) return `<div class="en-txt">Your collection is empty. But looking at the void, you feel abandoned by the algorithm.</div><div class="zh-txt">收藏夹干干净净。但看着空荡荡的屏幕，你竟感到一种奇怪的、被算法抛弃的虚无。</div>`;
+                if (state.debt < 3) return `<div class="en-txt">You have ${state.debt} dots. They look like unpaid debts now.</div><div class="zh-txt">你的收藏夹里有 ${state.debt} 个红点。现在看来更像是未支付的债务。</div>`;
+                return `<div class="en-txt">${state.debt} dots stare at you. You haven't watched any of the 'content' you saved today.</div><div class="zh-txt">你的收藏夹里有 ${state.debt} 个红点。你发现今天存的‘干货’，一个都没看。</div>`;
+            },
+            getChoices: () => {
+                const choices = state.debt > 0 ? [
+                    { en: "Clear all. Watch them all tonight!", zh: "清空收藏。今晚我要通宵把它们看完！", func: () => { changeStat(-100, -15, 10); renderNode("finale"); } },
+                    { en: "Save 'How to Sleep Fast', then sleep.", zh: "再存几个‘如何快速入睡’，然后去睡。", func: () => { changeStat(-5, -5, 0, 1); renderNode("finale"); } },
+                    { en: "Disconnect. Embrace the dark quiet.", zh: "彻底断开。迎接黑暗中的宁静。", func: () => { changeStat(10, -5, 10); renderNode("finale"); } },
+                    { en: "Browse social media. See others' anxiety.", zh: "刷朋友圈。看看别人此刻的焦虑。", func: () => { handleEscape(-10, 5, 0, "finale"); } }
+                ] : [
+                    { en: "No burdens. Go to sleep now.", zh: "既然没有任何负担。现在就闭上眼进入梦乡。", func: () => { changeStat(10, -5, 10); renderNode("finale"); } },
+                    { en: "Save 'sleep audio' just in case.", zh: "虽然没存。但还是想搜几个‘助眠音频’备用。", func: () => { changeStat(-5, -5, 0, 1); renderNode("finale"); } },
+                    { en: "Browse social media. See others' anxiety.", zh: "既然无债一身轻。刷刷朋友圈看看别人的焦虑。", func: () => { handleEscape(-10, 5, 0, "finale"); } }
+                ];
+                return choices;
+            }
+        },
+        "finale": {
+            time: "01:30 AM",
+            img: "https://images.unsplash.com/photo-1561748198-9deb2f073078?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            monologue: "意识开始模糊。你想到白天看到的视频：‘为什么大多数人的勤奋只是低水平的重复？’",
+            en_m: "Blurry consciousness. The video you saw earlier flashes through your mind: 'Why is your diligence just low-level repetition?'",
+            narrative: "博主讽刺的语气让你如坠冰窖。你要怎么结束这一天？",
+            en_n: "The vlogger's sarcasm chills you. How will you end this day?",
+            choices: [
+                { en: "Laugh. He's right, I'm a joke.", zh: "自嘲地笑笑。他说得没错，我就是个笑话。", func: () => { changeStat(0, 20, -15); finalize(); } },
+                { en: "Bookmark. I'll reflect deeply later.", zh: "收藏。我一定会找时间深刻反思。", func: () => { changeStat(0, -5, 0, 1); finalize(); } },
+                { en: "Turn off screen. I'm sleeping.", zh: "关掉屏幕。去他的。我要睡觉。", func: () => { changeStat(0, -10, 10); finalize(); } },
+                { en: "Search for a way to refute this logic.", zh: "搜索。看看有没有反驳这套逻辑的方法。", func: () => { changeStat(-10, 15, 0); finalize(); } }
+            ]
+        }
+    };
+
+    function handleEscape(en, anx, hap, nextId) {
+        state.escapeCount++;
+        if (state.escapeCount <= 2) { changeStat(en + 30, anx, hap); renderNode(nextId); } 
+        else {
+            const node = script[nextId];
+            const oldE = node.en_m, oldZ = node.monologue;
+            node.en_m = "You escape again, but feel an unspeakable decay. The guilt of wasting time crawls up your spine.";
+            node.monologue = "你选择再次逃离。但内心却感到一种难以言喻的腐烂感。那种‘正在虚度光阴’的负罪感正从脊髓深处爬上来。";
+            changeStat(en + 10, 25, -20); renderNode(nextId);
+            setTimeout(() => { node.en_m = oldE; node.monologue = oldZ; }, 1000);
+        }
+    }
+
+    function updateUI() {
+        document.getElementById('en-bar').style.width = state.en + "%";
+        document.getElementById('anx-bar').style.width = (state.anx/1.1) + "%";
+        document.getElementById('hap-bar').style.width = state.hap + "%";
+        document.getElementById('debt-count').innerText = "COLLECTION: " + state.debt;
+        document.getElementById('debt-warning').style.visibility = state.debt >= 5 ? "visible" : "hidden";
+        
+        const overlay = document.getElementById('danger-overlay');
+        const anxAlert = document.getElementById('anx-alert');
+        const enAlert = document.getElementById('en-alert');
+
+        let isDangerous = false;
+        if (state.anx > 80) { anxAlert.style.display = "block"; isDangerous = true; } 
+        else { anxAlert.style.display = "none"; }
+        if (state.en < 20) { enAlert.style.display = "block"; isDangerous = true; } 
+        else { enAlert.style.display = "none"; }
+        if (isDangerous) { overlay.classList.add('flash-active'); } 
+        else { overlay.classList.remove('flash-active'); }
+    }
+
+    function renderNode(id) {
+        if (state.isOver) return;
+        const node = script[id];
+
+        const bg = document.getElementById('scene-bg');
+        bg.style.opacity = 0; 
+
+        setTimeout(() => {
+            if (node.img) { bg.style.backgroundImage = `url('${node.img}')`; }
+            bg.style.opacity = 1;
+        }, 800);
+
+        const monoEl = document.getElementById('monologue'), narrEl = document.getElementById('narrative'), choiceP = document.getElementById('choices-panel');
+        
+        monoEl.classList.remove('visible'); 
+        narrEl.classList.remove('visible'); 
+        choiceP.innerHTML = "";
+        
+        document.getElementById('time-display').innerText = "TIME: " + node.time;
+
+        setTimeout(() => {
+            monoEl.innerHTML = `<div class="en-txt">${node.en_m}</div><div class="zh-txt">${node.monologue}</div>`;
+            monoEl.classList.add('visible');
+        }, 100);
+
+        setTimeout(() => {
+            narrEl.innerHTML = node.isDynamic ? node.getNarrative() : `<div class="en-txt">${node.en_n}</div><div class="zh-txt">${node.narrative}</div>`;
+            narrEl.classList.add('visible');
+        }, 1200);
+
+        setTimeout(() => {
+            (node.getChoices ? node.getChoices() : node.choices).forEach((c, i) => {
+                setTimeout(() => {
+                    const btn = document.createElement('button'); btn.className = "choice-btn";
+                    btn.innerHTML = `<div class="en-txt">${c.en}</div><div class="zh-txt">${c.zh}</div>`;
+                    btn.onclick = c.func; choiceP.appendChild(btn);
+                    setTimeout(() => btn.classList.add('visible', 'active'), 50);
+                }, i * 250);
+            });
+        }, 2400);
+    }
+
+    function finalize(perfect = false) {
+        if (state.isOver) return; state.isOver = true;
+        document.getElementById('scene-bg').style.backgroundImage = "none";
+        let t_en, t_zh, d_en, d_zh;
+        if (perfect || state.hap >= 100) {
+            t_en = "ENDING: REBIRTH"; t_zh = "结局：破茧而出的新生";
+            d_en = "You shattered the shackles of the algorithm. This joy was earned through sweat and focus, not scrolling.";
+            d_zh = "你彻底粉碎了算法的枷锁。这一百个刻度的快乐，不是刷出来的，而是你用汗水和对真实的拥抱换来的。";
+        } else if (state.hap >= 75) {
+            t_en = "ENDING: THE AWAKENED"; t_zh = "结局：清醒的自救者";
+            d_en = "You uninstalled the quick-fix apps. You realized salvation comes from real engagement, not algorithmic feeding.";
+            d_zh = "你卸载了那些速成APP。你明白，真正的自救来源于对生活的真实参与，而非算法的投喂。";
+        } else if (state.debt >= 5) {
+            t_en = "ENDING: HOLLOW HOARDER"; t_zh = "结局：空心的囤积者";
+            d_en = "You survived, but your spirit is a parasite in your collection. You have all maps but can't walk out the door.";
+            d_zh = "你活了下来，但精神早已寄生在收藏夹里。你拥有通往成功的所有地图，却连房门都迈不出去。";
+        } else {
+            t_en = "ENDING: MEDIOCRE SURVIVOR"; t_zh = "结局：平庸的幸存者";
+            d_en = "A day spent in hesitation. You didn't break, but you didn't grow. You remain lost in the fragments.";
+            d_zh = "你在动摇中度过了一天。你没有变强，也没有崩溃。在这个碎裂的时代，你依然是个迷路的人。";
+        }
+        showEnding(`<div class="en-txt">${t_en}</div><div class="zh-txt">${t_zh}</div>`, `<div class="en-txt">${d_en}</div><div class="zh-txt">${d_zh}</div>`);
+    }
+
+    function showEnding(title, desc) {
+        document.getElementById('scene-bg').style.backgroundImage = "none";
+        document.getElementById('ending-screen').style.display = "flex";
+        document.getElementById('end-title').innerHTML = title;
+        document.getElementById('end-desc').innerHTML = desc;
+    }
+
+    renderIntroPage(0);
+</script>
+</body>
+</html>
